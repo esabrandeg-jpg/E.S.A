@@ -1436,15 +1436,15 @@ A.onUser(async (u,role,name)=>{
  await Promise.all([A.loadContent().then(()=>{buildContentForms();buildSalesForm();}),refresh()]);
 });
 
-function sectionError(id,what){const el=$(id);if(!el)return;el.innerHTML=`<div class="empty">حصلت مشكلة في تحميل ${what}. اتأكد من النت ومن نشر رولز Firestore، وبعدين جرب تاني.<br><button class="btn small" type="button" data-retry-section>إعادة المحاولة</button></div>`;el.querySelector("[data-retry-section]").onclick=()=>refresh();}
+function sectionError(id,what,e){const el=$(id);if(!el)return;const code=e&&(e.code||e.message)||"";el.innerHTML=`<div class="empty">حصلت مشكلة في تحميل ${what}. اتأكد من النت ومن نشر رولز Firestore، وبعدين جرب تاني.${code?`<div class="muted small" dir="ltr">${esc(code)}</div>`:""}<br><button class="btn small" type="button" data-retry-section>إعادة المحاولة</button></div>`;el.querySelector("[data-retry-section]").onclick=()=>refresh();}
 function sectionLoading(id,what){const el=$(id);if(el)el.innerHTML=`<div class="empty">جاري تحميل ${what}...</div>`;}
 async function refresh(){
  sectionLoading("#orderList","طلبات المتجر");sectionLoading("#customList","طلبات التصميم");sectionLoading("#customerList","العملاء");
  const jobs={customs:list("customOrders"),orders:list("orders"),products:list("products"),users:list("users"),offers:list("offers"),demo:A.loadDemoState(true)};
- jobs.customs.then(c=>{c.sort(byDate);renderCustoms(c);resolveCustomImgs();}).catch(()=>sectionError("#customList","طلبات التصميم"));
- jobs.orders.then(o=>{o.sort(byDate);renderOrders(o);resolveCustomImgs();}).catch(()=>sectionError("#orderList","طلبات المتجر"));
+ jobs.customs.then(c=>{c.sort(byDate);renderCustoms(c);resolveCustomImgs();}).catch(e=>sectionError("#customList","طلبات التصميم",e));
+ jobs.orders.then(o=>{o.sort(byDate);renderOrders(o);resolveCustomImgs();}).catch(e=>sectionError("#orderList","طلبات المتجر",e));
  Promise.allSettled([jobs.products,jobs.demo]).then(([pr])=>{if(pr.status==="fulfilled"){allProducts=pr.value.map(A.normalizeProduct).sort(A.byProductOrder);renderProducts();fillOfferProducts();}});
- jobs.users.then(u=>renderCustomers(u)).catch(()=>sectionError("#customerList","العملاء"));
+ jobs.users.then(u=>renderCustomers(u)).catch(e=>sectionError("#customerList","العملاء",e));
  jobs.offers.then(of=>{allOffers=of.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));A.offers.length=0;A.offers.push(...allOffers);renderOffers();}).catch(()=>{});
  const settled=await Promise.allSettled([jobs.customs,jobs.orders,jobs.products,jobs.users,jobs.offers,jobs.demo]);const val=(i,d)=>settled[i].status==="fulfilled"?settled[i].value:d;const customs=val(0,[]),orders=val(1,[]),products=val(2,[]),users=val(3,[]),offers=val(4,[]);
  customs.sort(byDate);orders.sort(byDate);
@@ -1523,7 +1523,7 @@ function renderOrders(orders){
  $("#orderList").innerHTML=orders.length?orders.map(o=>`
  <div class="order-card"><span class="status">${A.STATUS[o.status]||o.status}</span>
  <div class="muted small">${A.fmtDate(o.createdAt)} • ${esc(o.customerName)} • ${esc(o.phone)} • ${esc(o.email||"")}</div>
- ${(o.items||[]).map(i=>{const pr=(typeof allProducts!=="undefined"?allProducts:[]).find(x=>x.id===i.id);const im=i.imageUrl||(pr&&(pr.imageUrl||(pr.images||[])[0]))||"";return `<div class="order-item">${im?`<a href="${esc(im)}" target="_blank" rel="noopener"><img class="order-item-img" src="${esc(im)}" alt="${esc(i.name)}"></a>`:""}<div>• ${esc(i.name)} — ${esc(i.size)} / ${esc(i.color)} × ${i.qty} — ${i.price?A.money(i.price*i.qty):"السعر عند الطلب"}</div></div>`;}).join("")}
+ ${(o.items||[]).map(i=>{const pr=(typeof allProducts!=="undefined"?allProducts:[]).find(x=>x.id===i.id);const im=i.imageUrl||(pr&&(pr.imageUrl||(pr.images||[])[0]))||"";return `<div class="order-item">${im?`<a href="${esc(im)}" target="_blank" rel="noopener"><img class="order-item-img" src="${esc(im)}" alt="${esc(i.name||"")}"></a>`:""}<div>• ${esc(i.name||"")} — ${esc(i.size||"")} / ${esc(i.color||"")} × ${i.qty} — ${i.price?A.money(i.price*i.qty):"السعر عند الطلب"}</div></div>`;}).join("")}
  ${o.offerDiscount?`<div>خصم العروض${(o.offersApplied||[]).length?" ("+o.offersApplied.map(x=>esc(x.title)).join("، ")+")":""}: -${A.money(o.offerDiscount)}</div>`:""}
  ${o.shipping!=null?`<div>الشحن (${esc(o.governorate||"")}): ${A.money(o.shipping)}</div>`:`<div>الشحن: هيتأكد مع العميل قبل التأكيد (${esc(o.governorate||"")})</div>`}
  ${o.paymentMethod?`<div>الدفع: ${esc(o.paymentMethod)}</div>`:""}

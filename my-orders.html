@@ -1220,8 +1220,8 @@ A.mountChrome();
 const settingsPromise=A.loadSettings(); let settings=A.settings; settingsPromise.then(v=>settings=v);
 A.onUser(async u=>{
  if(!u){location.href="login.html?next=my-orders.html";return;}
- const errBox=(id,what)=>{const el=document.querySelector(id);el.innerHTML=`<div class="empty">حصلت مشكلة في تحميل ${what}. اتأكد من النت وجرب تاني.<br><button class="btn small" type="button" onclick="location.reload()">إعادة المحاولة</button></div>`;};
- const load=async(coll,id,what)=>{try{const s=await A.getDocs(A.query(A.collection(A.db,coll),A.where("uid","==",u.uid)));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));}catch(e){errBox(id,what);return null;}};
+ const errBox=(id,what,e)=>{const el=document.querySelector(id);const code=e&&(e.code||e.message)||"";el.innerHTML=`<div class="empty">حصلت مشكلة في تحميل ${what}. اتأكد من النت وجرب تاني.${code?`<div class="muted small" dir="ltr">${A.esc(code)}</div>`:""}<br><button class="btn small" type="button" onclick="location.reload()">إعادة المحاولة</button></div>`;};
+ const load=async(coll,id,what)=>{try{const s=await A.getDocs(A.query(A.collection(A.db,coll),A.where("uid","==",u.uid)));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));}catch(e){errBox(id,what,e);return null;}};
  const [customs,orders]=await Promise.all([load("customOrders","#customList","طلبات التصميم"),load("orders","#orderList","طلبات المتجر"),settingsPromise.catch(()=>null)]);
  if(customs)document.querySelector("#customList").innerHTML=customs.length?customs.map(c=>`
  <div class="order-card"><b>${A.esc(c.itemType)}</b> <span class="status">${A.STATUS[c.status]||c.status}</span>
