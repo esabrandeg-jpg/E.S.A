@@ -613,8 +613,9 @@ async function compressImage(file,kind="content"){
 async function saveImageToFirestore(file,kind="content"){
  const data=await compressImage(file,kind);
  const u=auth.currentUser;
- const docRef=await addDoc(collection(db,"images"),{
-  data,kind,public:kind!=="customOrders",ownerUid:u?u.uid:"",createdAt:serverTimestamp()});
+ if(!u)throw new Error("auth/no-current-user");
+ const docRef=await addDocRetry(collection(db,"images"),{
+  data,kind,public:kind!=="customOrders",ownerUid:u.uid,createdAt:serverTimestamp()});
  return "esaimg:"+docRef.id;
 }
 function resolveImageRef(ref){
@@ -674,6 +675,26 @@ const DEMO = [
 const $ = s => document.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => Number(n)>0 ? Number(n).toLocaleString("ar-EG")+" جنيه" : "السعر عند الطلب";
+
+function errCode(e){return (e&&(e.code||e.message))?String(e.code||e.message):"unknown";}
+async function addDocRetry(coll,data){
+ try{return await addDoc(coll,data);}
+ catch(e){
+  if(e&&e.code==="permission-denied"&&auth.currentUser){
+   try{await auth.currentUser.getIdToken(true);}catch(_){}
+   return await addDoc(coll,data);
+  }
+  throw e;
+ }
+}
+function cleanCartItems(items){
+ return (items||[]).map(i=>({
+  id:String(i.id||""),name:String(i.name||""),category:String(i.category||""),
+  price:Number(i.price)||0,size:String(i.size||""),color:String(i.color||""),
+  qty:Math.max(1,Number(i.qty)||1),icon:String(i.icon||""),
+  imageUrl:(typeof i.imageUrl==="string"&&i.imageUrl.length<2000)?i.imageUrl:""
+ }));
+}
 function toast(t){let el=$("#toast");if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el);}el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3400);}
 function garment(icon){
  const paths={dress:'<path d="M42 12 L58 12 L54 34 L70 88 L30 88 L46 34 Z"/><path d="M42 12 Q50 20 58 12"/>',
@@ -1219,7 +1240,7 @@ function mountChrome(){
 }
 const fmtDate = ts => { try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);return d.toLocaleString("ar-EG");}catch(e){return "";} };
 
-return {OWNER_EMAIL,app,auth,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,demoState,loadDemoState,saveDemoState,visibleDemoProducts,loadProducts,currentUser,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
+return {OWNER_EMAIL,app,auth,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,errCode,addDocRetry,cleanCartItems,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,demoState,loadDemoState,saveDemoState,visibleDemoProducts,loadProducts,currentUser,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
 })();
 
 A.mountChrome();
