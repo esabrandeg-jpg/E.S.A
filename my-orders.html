@@ -1220,13 +1220,10 @@ A.mountChrome();
 const settingsPromise=A.loadSettings(); let settings=A.settings; settingsPromise.then(v=>settings=v);
 A.onUser(async u=>{
  if(!u){location.href="login.html?next=my-orders.html";return;}
- const [cs,os]=await Promise.all([
-  A.getDocs(A.query(A.collection(A.db,"customOrders"),A.where("uid","==",u.uid))),
-  A.getDocs(A.query(A.collection(A.db,"orders"),A.where("uid","==",u.uid))),
-  settingsPromise]);
- const customs=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- const orders=os.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- document.querySelector("#customList").innerHTML=customs.length?customs.map(c=>`
+ const errBox=(id,what)=>{const el=document.querySelector(id);el.innerHTML=`<div class="empty">حصلت مشكلة في تحميل ${what}. اتأكد من النت وجرب تاني.<br><button class="btn small" type="button" onclick="location.reload()">إعادة المحاولة</button></div>`;};
+ const load=async(coll,id,what)=>{try{const s=await A.getDocs(A.query(A.collection(A.db,coll),A.where("uid","==",u.uid)));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));}catch(e){errBox(id,what);return null;}};
+ const [customs,orders]=await Promise.all([load("customOrders","#customList","طلبات التصميم"),load("orders","#orderList","طلبات المتجر"),settingsPromise.catch(()=>null)]);
+ if(customs)document.querySelector("#customList").innerHTML=customs.length?customs.map(c=>`
  <div class="order-card"><b>${A.esc(c.itemType)}</b> <span class="status">${A.STATUS[c.status]||c.status}</span>
  <div class="muted small">${A.fmtDate(c.createdAt)}</div>
  ${c.imageUrl?`<img class="thumb" src="${A.esc(c.imageUrl)}">`:""}
@@ -1241,15 +1238,16 @@ A.onUser(async u=>{
  ${c.status==="in_production"?`<div class="note">استلمنا المقدم وبدأنا تنفيذ تصميمك 🧵${c.fabricSource==="client"&&settings.fabricInstructions?`<br>تسليم القماش: ${A.esc(settings.fabricInstructions)}`:""}</div>`:""}
  ${c.rejectReason?`<div class="note">سبب الرفض: ${A.esc(c.rejectReason)}</div>`:""}
  </div>`).join(""):`<div class="empty">لسه مفيش طلبات تصميم.<br><a class="btn cafe" href="custom.html">اطلب تصميمك</a></div>`;
- document.querySelector("#orderList").innerHTML=orders.length?orders.map(o=>`
+ if(orders)document.querySelector("#orderList").innerHTML=orders.length?orders.map(o=>`
  <div class="order-card"><span class="status">${A.STATUS[o.status]||o.status}</span>
  <div class="muted small">${A.fmtDate(o.createdAt)}</div>
- ${(o.items||[]).map(i=>`<div>• ${A.esc(i.name)} — ${A.esc(i.size)} / ${A.esc(i.color)} × ${i.qty} — ${i.price?A.money(i.price*i.qty):"السعر عند الطلب"}</div>`).join("")}
+ ${(o.items||[]).map(i=>`<div class="order-item">${i.imageUrl?`<img class="order-item-img" src="${A.esc(i.imageUrl)}" alt="">`:""}<div>• ${A.esc(i.name)} — ${A.esc(i.size)} / ${A.esc(i.color)} × ${i.qty} — ${i.price?A.money(i.price*i.qty):"السعر عند الطلب"}</div></div>`).join("")}
  ${o.offerDiscount?`<div>خصم العروض${(o.offersApplied||[]).length?" ("+o.offersApplied.map(x=>A.esc(x.title)).join("، ")+")":""}: -${A.money(o.offerDiscount)}</div>`:""}
  ${o.shipping?`<div>الشحن (${A.esc(o.governorate||"")}): ${A.money(o.shipping)}</div>`:""}
  ${o.paymentMethod?`<div>الدفع: ${A.esc(o.paymentMethod)}${o.paymentInstructions?"<br>"+A.esc(o.paymentInstructions):""}</div>`:`<div>هنأكد معاك الشحن وطريقة الدفع قبل تأكيد الطلب</div>`}
  <div><b>الإجمالي: ${o.total?A.money(o.total):"بيتحدد عند التأكيد"}</b></div></div>`).join("")
  :`<div class="empty">لسه مفيش طلبات من المتجر.<br><a class="btn" href="shop.html">شوف المتجر</a></div>`;
+ document.querySelectorAll("#customList img,#orderList img").forEach(img=>{const v=img.getAttribute("src")||"";if(v.startsWith("esaimg:"))A.resolveImageRef(v).then(d=>{if(d)img.src=d;});});
  document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{
    await A.updateDoc(A.doc(A.db,"customOrders",b.dataset.approve),{status:"awaiting_deposit",clientApproved:true});
    A.toast("تمام ✓ ادفع المقدم عشان نبدأ");setTimeout(()=>location.reload(),800);});

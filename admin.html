@@ -595,8 +595,8 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
 <a class="btn cafe" href="index.html" target="_blank" rel="noopener">معاينة الموقع في تبويب جديد</a>
 </section>
 
-<section class="panel dash-panel" id="panel-orders"><h2>طلبات المتجر</h2><div id="orderList"></div></section>
-<section class="panel dash-panel" id="panel-custom"><h2>طلبات التصميم الخاص</h2><div id="customList"></div></section>
+<section class="panel dash-panel" id="panel-orders"><h2>طلبات المتجر</h2><div id="orderList"><div class="empty">جاري تحميل طلبات المتجر...</div></div></section>
+<section class="panel dash-panel" id="panel-custom"><h2>طلبات التصميم الخاص</h2><div id="customList"><div class="empty">جاري تحميل طلبات التصميم...</div></div></section>
 
 <section class="panel dash-panel" id="panel-products">
 <h2>اللي موجود على الموقع</h2>
@@ -688,7 +688,7 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
 </div>
 </section>
 
-<section class="panel dash-panel" id="panel-customers"><h2>العملاء المسجلين</h2><div id="customerList"></div></section>
+<section class="panel dash-panel" id="panel-customers"><h2>العملاء المسجلين</h2><div id="customerList"><div class="empty">جاري تحميل العملاء...</div></div></section>
 </div></div></div></main>
 <script>
 (function(){
@@ -1436,14 +1436,17 @@ A.onUser(async (u,role,name)=>{
  await Promise.all([A.loadContent().then(()=>{buildContentForms();buildSalesForm();}),refresh()]);
 });
 
+function sectionError(id,what){const el=$(id);if(!el)return;el.innerHTML=`<div class="empty">حصلت مشكلة في تحميل ${what}. اتأكد من النت ومن نشر رولز Firestore، وبعدين جرب تاني.<br><button class="btn small" type="button" data-retry-section>إعادة المحاولة</button></div>`;el.querySelector("[data-retry-section]").onclick=()=>refresh();}
+function sectionLoading(id,what){const el=$(id);if(el)el.innerHTML=`<div class="empty">جاري تحميل ${what}...</div>`;}
 async function refresh(){
+ sectionLoading("#orderList","طلبات المتجر");sectionLoading("#customList","طلبات التصميم");sectionLoading("#customerList","العملاء");
  const jobs={customs:list("customOrders"),orders:list("orders"),products:list("products"),users:list("users"),offers:list("offers"),demo:A.loadDemoState(true)};
- jobs.customs.then(c=>{c.sort(byDate);renderCustoms(c);resolveCustomImgs();}).catch(()=>{});
- jobs.orders.then(o=>{o.sort(byDate);renderOrders(o);resolveCustomImgs();}).catch(()=>{});
+ jobs.customs.then(c=>{c.sort(byDate);renderCustoms(c);resolveCustomImgs();}).catch(()=>sectionError("#customList","طلبات التصميم"));
+ jobs.orders.then(o=>{o.sort(byDate);renderOrders(o);resolveCustomImgs();}).catch(()=>sectionError("#orderList","طلبات المتجر"));
  Promise.allSettled([jobs.products,jobs.demo]).then(([pr])=>{if(pr.status==="fulfilled"){allProducts=pr.value.map(A.normalizeProduct).sort(A.byProductOrder);renderProducts();fillOfferProducts();}});
- jobs.users.then(u=>renderCustomers(u)).catch(()=>{});
+ jobs.users.then(u=>renderCustomers(u)).catch(()=>sectionError("#customerList","العملاء"));
  jobs.offers.then(of=>{allOffers=of.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));A.offers.length=0;A.offers.push(...allOffers);renderOffers();}).catch(()=>{});
- const [customs,orders,products,users,offers]=await Promise.all([jobs.customs,jobs.orders,jobs.products,jobs.users,jobs.offers,jobs.demo]);
+ const settled=await Promise.allSettled([jobs.customs,jobs.orders,jobs.products,jobs.users,jobs.offers,jobs.demo]);const val=(i,d)=>settled[i].status==="fulfilled"?settled[i].value:d;const customs=val(0,[]),orders=val(1,[]),products=val(2,[]),users=val(3,[]),offers=val(4,[]);
  customs.sort(byDate);orders.sort(byDate);
  allProducts=products.map(A.normalizeProduct).sort(A.byProductOrder);
  allOffers=offers.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
@@ -1464,7 +1467,7 @@ async function refresh(){
  if(demoVisible)notes.push(`لسه مفيش منتجات حقيقية، والموقع عارض ${demoVisible} منتج تجريبي بسعر عند الطلب. تقدر تحذفهم أو تخفيهم من قسم المنتجات.`);
  if(!allProducts.length&&!demoVisible)notes.push("الموقع فاضي من المنتجات دلوقتي. ضيف منتجاتك من قسم المنتجات.");
  $("#overviewNotes").innerHTML=notes.length?`<div class="note">${notes.map(esc).join("<br>")}</div>`:"";
- renderCustoms(customs);resolveCustomImgs();renderOrders(orders);if(typeof resolveCustomImgs==="function")resolveCustomImgs();renderProducts();renderOffers();renderCustomers(users);
+ if(settled[0].status==="fulfilled")renderCustoms(customs);if(settled[1].status==="fulfilled")renderOrders(orders);resolveCustomImgs();renderProducts();renderOffers();if(settled[3].status==="fulfilled")renderCustomers(users);
  fillOfferProducts();
 }
 
