@@ -567,18 +567,30 @@ const firebaseConfig = {
 };
 const OWNER_EMAIL = "esa.brand.eg@gmail.com";
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app), db = getFirestore(app);
-// تنضيف أي قيمة Firestore بيرفضها بـ invalid-argument: undefined بيتحذف،
-// وNaN/Infinity بيبقوا صفر، في كل عمليات الحفظ ومن أي مستوى متداخل.
-function cleanForFirestore(v){
- if(v===undefined)return undefined;
+const auth = getAuth(app);
+const db = getFirestore(app);
+// تنضيف أي قيمة Firestore بيرفضها بـ invalid-argument، في كل عمليات الحفظ:
+// undefined والدوال والرموز بيتحذفوا، NaN/Infinity بيبقوا صفر، التاريخ بيبقى نص،
+// المصفوفة جوه مصفوفة بتتحول لكائن، والمفاتيح الفاضية بتتحذف،
+// وserverTimestamp بيعدي زي ما هو بس بره المصفوفات.
+const BUILD_VERSION = "2026-12-20-3";
+function cleanForFirestore(v,inArray=false){
+ if(v===undefined||typeof v==="function"||typeof v==="symbol"||typeof v==="bigint")return undefined;
  if(typeof v==="number")return Number.isFinite(v)?v:0;
- if(Array.isArray(v))return v.map(x=>{const c=cleanForFirestore(x);return c===undefined?null:c;});
+ if(v instanceof Date)return isNaN(v)?null:v.toISOString();
+ if(Array.isArray(v)){
+  const arr=v.map(x=>{const c=cleanForFirestore(x,true);return c===undefined?null:c;});
+  return inArray?{items:arr}:arr;
+ }
  if(v&&typeof v==="object"){
   const proto=Object.getPrototypeOf(v);
-  if(proto!==Object.prototype&&proto!==null)return v; // serverTimestamp وغيره يعدي زي ما هو
+  if(proto!==Object.prototype&&proto!==null)return inArray?null:v;
   const out={};
-  for(const k of Object.keys(v)){const c=cleanForFirestore(v[k]);if(c!==undefined)out[k]=c;}
+  for(const k of Object.keys(v)){
+   if(!k)continue;
+   const c=cleanForFirestore(v[k],false);
+   if(c!==undefined)out[k]=c;
+  }
   return out;
  }
  return v;
@@ -686,7 +698,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => Number(n)>0 ? Number(n).toLocaleString("ar-EG")+" جنيه" : "السعر عند الطلب";
 
-function errCode(e){return (e&&(e.code||e.message))?String(e.code||e.message):"unknown";}
+function errCode(e){const c=e&&e.code?String(e.code):"";const m=e&&e.message?String(e.message):"";return (c&&m&&!m.includes(c))?c+" — "+m:(m||c||"unknown");}
 async function addDocRetry(coll,data){
  try{return await addDoc(coll,data);}
  catch(e){
@@ -833,11 +845,12 @@ function syncSettings(){
   shippingTable:s.shippingMode==="perGov"?(s.shippingTable||{}):null,email:f.email||OWNER_EMAIL};
  return settings;
 }
+const withTimeout=(p,ms=5000)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
 let contentPromise=null;
 function loadContent(force=false){
  if(contentPromise&&!force)return contentPromise;
  contentPromise=(async()=>{
-  const [cs,ms]=await Promise.allSettled([getDoc(doc(db,"settings","content")),getDoc(doc(db,"settings","main"))]);
+  const [cs,ms]=await Promise.allSettled([withTimeout(getDoc(doc(db,"settings","content"))),withTimeout(getDoc(doc(db,"settings","main")))]);
   const saved=cs.status==="fulfilled"&&cs.value.exists()?cs.value.data():null;
   const legacy=ms.status==="fulfilled"&&ms.value.exists()?ms.value.data():null;
   const merged=clone(DEFAULT_CONTENT);
@@ -868,7 +881,7 @@ let offersPromise=null;
 function loadOffers(force=false){
  if(offersPromise&&!force)return offersPromise;
  offersPromise=(async()=>{
-  try{const snap=await getDocs(collection(db,"offers"));
+  try{const snap=await withTimeout(getDocs(collection(db,"offers")));
    offers=snap.docs.map(d=>({id:d.id,...d.data()}));}
   catch(e){offers=[];}
   renderOffersSection();
@@ -1103,21 +1116,24 @@ async function loadProducts(){
  return lastProducts;
 }
 // الدور: owner / admin / customer / null
-let currentUser=null, currentRole=null, currentAdminName="";
+let currentUser=null;
+let currentRole=null;
+let currentAdminName="";
 function onUser(cb){
- onAuthStateChanged(auth, async u=>{
+ onAuthStateChanged(auth, u=>{
   currentUser=u; currentRole=null; currentAdminName="";
-  if(u){
-   if((u.email||"").toLowerCase()===OWNER_EMAIL){currentRole="owner";currentAdminName=u.displayName||"المالك";}
-   else{
-    try{const s=await getDoc(doc(db,"admins",u.uid));
-     if(s.exists()&&s.data().active===true){currentRole="admin";currentAdminName=s.data().name||u.displayName||"أدمن";}
-     else currentRole="customer";
-    }catch(e){currentRole="customer";}
-   }
-  }
+  if(u&&(u.email||"").toLowerCase()===OWNER_EMAIL){currentRole="owner";currentAdminName=u.displayName||"المالك";}
+  else if(u)currentRole="customer";
   renderAuthArea();
   cb(u,currentRole,currentAdminName);
+  if(u&&currentRole==="customer"){
+   withTimeout(getDoc(doc(db,"admins",u.uid))).then(s=>{
+    if(s.exists()&&s.data().active===true&&currentUser===u){
+     currentRole="admin";currentAdminName=s.data().name||u.displayName||"أدمن";
+     renderAuthArea(); cb(u,currentRole,currentAdminName);
+    }
+   }).catch(()=>{});
+  }
  });
 }
 function renderAuthArea(){
@@ -1250,7 +1266,7 @@ function mountChrome(){
 }
 const fmtDate = ts => { try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);return d.toLocaleString("ar-EG");}catch(e){return "";} };
 
-return {OWNER_EMAIL,app,auth,cleanForFirestore,addDoc,setDoc,updateDoc,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,errCode,addDocRetry,cleanCartItems,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,demoState,loadDemoState,saveDemoState,visibleDemoProducts,loadProducts,currentUser,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
+return {OWNER_EMAIL,app,auth,db,BUILD_VERSION,cleanForFirestore,addDoc,setDoc,updateDoc,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,errCode,addDocRetry,cleanCartItems,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,demoState,loadDemoState,saveDemoState,visibleDemoProducts,loadProducts,currentUser,currentRole,currentAdminName,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
 })();
 
 A.mountChrome(); A.onUser(()=>{});
