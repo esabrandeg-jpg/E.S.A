@@ -617,7 +617,7 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, doc, addDoc as _addDoc, setDoc as _setDoc, updateDoc as _updateDoc, deleteDoc, getDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const A=(()=>{
 
 const firebaseConfig = {
@@ -630,6 +630,24 @@ const firebaseConfig = {
 const OWNER_EMAIL = "esa.brand.eg@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app), db = getFirestore(app);
+// تنضيف أي قيمة Firestore بيرفضها بـ invalid-argument: undefined بيتحذف،
+// وNaN/Infinity بيبقوا صفر، في كل عمليات الحفظ ومن أي مستوى متداخل.
+function cleanForFirestore(v){
+ if(v===undefined)return undefined;
+ if(typeof v==="number")return Number.isFinite(v)?v:0;
+ if(Array.isArray(v))return v.map(x=>{const c=cleanForFirestore(x);return c===undefined?null:c;});
+ if(v&&typeof v==="object"){
+  const proto=Object.getPrototypeOf(v);
+  if(proto!==Object.prototype&&proto!==null)return v; // serverTimestamp وغيره يعدي زي ما هو
+  const out={};
+  for(const k of Object.keys(v)){const c=cleanForFirestore(v[k]);if(c!==undefined)out[k]=c;}
+  return out;
+ }
+ return v;
+}
+function addDoc(coll,data){return _addDoc(coll,cleanForFirestore(data));}
+function setDoc(ref,data,opts){return opts?_setDoc(ref,cleanForFirestore(data),opts):_setDoc(ref,cleanForFirestore(data));}
+function updateDoc(ref,data){return _updateDoc(ref,cleanForFirestore(data));}
 const firebaseConfigExport = firebaseConfig;
 
 // الصور بتتحفظ جوه Firestore نفسه من غير أي تخزين خارجي:
@@ -1178,15 +1196,15 @@ function renderAuthArea(){
 // السلة
 let cart=[]; try{cart=JSON.parse(localStorage.getItem("esa_cart")||"[]");}catch(e){cart=[];}
 function saveCart(){localStorage.setItem("esa_cart",JSON.stringify(cart));renderCartBadge();}
-function renderCartBadge(){const b=$("#cartBadge");if(!b)return;const n=cart.reduce((a,i)=>a+i.qty,0);b.textContent=n;b.style.display=n?"grid":"none";}
+function renderCartBadge(){const b=$("#cartBadge");if(!b)return;const n=cart.reduce((a,i)=>a+(Number(i.qty)||1),0);b.textContent=n;b.style.display=n?"grid":"none";}
 function cartTotals(){
- const qty=cart.reduce((a,i)=>a+i.qty,0);
- const sub=cart.reduce((a,i)=>a+(Number(i.price)||0)*i.qty,0);
+ const qty=cart.reduce((a,i)=>a+(Number(i.qty)||1),0);
+ const sub=cart.reduce((a,i)=>a+(Number(i.price)||0)*(Number(i.qty)||1),0);
  let discount=0; const appliedMap={};
  for(const i of cart){
   const o=offerFor({id:i.id,category:i.category,price:Number(i.price)||0});
   if(!o)continue;
-  const d=o.discount*i.qty; discount+=d;
+  const d=o.discount*(Number(i.qty)||1); discount+=d;
   const key=o.offer.id||o.offer.title||"offer";
   if(!appliedMap[key])appliedMap[key]={id:o.offer.id||"",title:o.offer.title||o.label,discount:0};
   appliedMap[key].discount+=d;
@@ -1294,7 +1312,7 @@ function mountChrome(){
 }
 const fmtDate = ts => { try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);return d.toLocaleString("ar-EG");}catch(e){return "";} };
 
-return {OWNER_EMAIL,app,auth,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,errCode,addDocRetry,cleanCartItems,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,demoState,loadDemoState,saveDemoState,visibleDemoProducts,loadProducts,currentUser,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
+return {OWNER_EMAIL,app,auth,cleanForFirestore,addDoc,setDoc,updateDoc,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,errCode,addDocRetry,cleanCartItems,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,demoState,loadDemoState,saveDemoState,visibleDemoProducts,loadProducts,currentUser,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
 })();
 
 A.mountChrome();
