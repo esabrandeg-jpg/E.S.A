@@ -468,6 +468,41 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
 
 .dash-guard{max-width:520px;margin:36px auto;padding:34px 22px;border:1px solid var(--line);text-align:center;background:#fff}.dash-guard h2{font-size:22px;font-weight:900;margin-bottom:8px}.dash-guard p{color:var(--muted);line-height:1.9;margin-bottom:18px}
 
+/* ===== داش بورد مرتبة: قائمة همبرجر ودرج جانبي ===== */
+.dash-burger{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-weight:900;font-size:15px;padding:10px 16px;cursor:pointer}
+.dash-burger .lines{display:grid;gap:4px}.dash-burger .lines i{display:block;width:20px;height:2px;background:var(--ink)}
+.dash-current{font-size:13px;font-weight:800;color:var(--muted)}
+.dash-layout{display:block}
+.dash-side{background:#fff;border:1px solid var(--line);padding:18px 14px}
+.dash-side .side-who{font-weight:900;font-size:16px;line-height:1.7;padding:4px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.dash-side .side-who span{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+.dash-side nav{display:grid;gap:4px}
+.dash-side .tab,.dash-side .side-link{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:start;border:0;background:#fff;color:var(--ink);font-weight:800;font-size:15.5px;padding:13px 12px;cursor:pointer;text-decoration:none}
+.dash-side .tab small,.dash-side .side-link small{font-size:11.5px;color:var(--muted);font-weight:700}
+.dash-side .tab:hover,.dash-side .side-link:hover{background:var(--soft)}
+.dash-side .tab.on{background:var(--ink);color:#fff}
+.dash-side .tab.on small{color:#ddd}
+.dash-side .side-sep{border-top:1px solid var(--line);margin:12px 0}
+.dash-side .side-close{display:none}
+#dashOverlay{display:none}
+.dash-main{min-width:0}
+@media(max-width:999px){
+ .dash-side{position:fixed;top:0;inset-inline-start:0;width:min(320px,86vw);height:100dvh;z-index:120;overflow-y:auto;transform:translateX(105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(0,0,0,.18);border:0}
+ html[dir=rtl] .dash-side{transform:translateX(105%)}
+ .dash-side.open{transform:translateX(0)!important}
+ #dashOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:110}
+ #dashOverlay.on{display:block}
+ .dash-side .side-close{display:inline-flex;float:left;border:0;background:#fff;font-size:20px;cursor:pointer;padding:4px 8px}
+}
+@media(min-width:1000px){
+ .dash-layout{display:grid;grid-template-columns:270px 1fr;gap:28px;align-items:start}
+ .dash-side{position:sticky;top:84px;max-height:calc(100dvh - 100px);overflow-y:auto}
+ .dash-burger{display:none}
+}
+.quick-grid{grid-template-columns:1fr 1fr}
+.quick-card{padding:24px 18px;cursor:pointer;border:1px solid var(--line)}
+.quick-card b{font-size:17px}
+
 </style><style>
 /* ===== إصلاح عرض الصور: الصورة كاملة من غير قص ===== */
 .cat-card img,.card .ph img,.pd-gallery>img,.pd-gallery .ph img,.mini-ph img,.offer-card img{aspect-ratio:4/5;object-fit:contain;object-position:center;background:#fff}

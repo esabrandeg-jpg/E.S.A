@@ -468,6 +468,41 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
 
 .dash-guard{max-width:520px;margin:36px auto;padding:34px 22px;border:1px solid var(--line);text-align:center;background:#fff}.dash-guard h2{font-size:22px;font-weight:900;margin-bottom:8px}.dash-guard p{color:var(--muted);line-height:1.9;margin-bottom:18px}
 
+/* ===== داش بورد مرتبة: قائمة همبرجر ودرج جانبي ===== */
+.dash-burger{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-weight:900;font-size:15px;padding:10px 16px;cursor:pointer}
+.dash-burger .lines{display:grid;gap:4px}.dash-burger .lines i{display:block;width:20px;height:2px;background:var(--ink)}
+.dash-current{font-size:13px;font-weight:800;color:var(--muted)}
+.dash-layout{display:block}
+.dash-side{background:#fff;border:1px solid var(--line);padding:18px 14px}
+.dash-side .side-who{font-weight:900;font-size:16px;line-height:1.7;padding:4px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.dash-side .side-who span{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+.dash-side nav{display:grid;gap:4px}
+.dash-side .tab,.dash-side .side-link{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:start;border:0;background:#fff;color:var(--ink);font-weight:800;font-size:15.5px;padding:13px 12px;cursor:pointer;text-decoration:none}
+.dash-side .tab small,.dash-side .side-link small{font-size:11.5px;color:var(--muted);font-weight:700}
+.dash-side .tab:hover,.dash-side .side-link:hover{background:var(--soft)}
+.dash-side .tab.on{background:var(--ink);color:#fff}
+.dash-side .tab.on small{color:#ddd}
+.dash-side .side-sep{border-top:1px solid var(--line);margin:12px 0}
+.dash-side .side-close{display:none}
+#dashOverlay{display:none}
+.dash-main{min-width:0}
+@media(max-width:999px){
+ .dash-side{position:fixed;top:0;inset-inline-start:0;width:min(320px,86vw);height:100dvh;z-index:120;overflow-y:auto;transform:translateX(105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(0,0,0,.18);border:0}
+ html[dir=rtl] .dash-side{transform:translateX(105%)}
+ .dash-side.open{transform:translateX(0)!important}
+ #dashOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:110}
+ #dashOverlay.on{display:block}
+ .dash-side .side-close{display:inline-flex;float:left;border:0;background:#fff;font-size:20px;cursor:pointer;padding:4px 8px}
+}
+@media(min-width:1000px){
+ .dash-layout{display:grid;grid-template-columns:270px 1fr;gap:28px;align-items:start}
+ .dash-side{position:sticky;top:84px;max-height:calc(100dvh - 100px);overflow-y:auto}
+ .dash-burger{display:none}
+}
+.quick-grid{grid-template-columns:1fr 1fr}
+.quick-card{padding:24px 18px;cursor:pointer;border:1px solid var(--line)}
+.quick-card b{font-size:17px}
+
 </style><style>
 /* ===== إصلاح عرض الصور: الصورة كاملة من غير قص ===== */
 .cat-card img,.card .ph img,.pd-gallery>img,.pd-gallery .ph img,.mini-ph img,.offer-card img{aspect-ratio:4/5;object-fit:contain;object-position:center;background:#fff}
@@ -515,12 +550,38 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
  <a href="contact.html">تواصل معنا <span>CONTACT</span></a><span id="drawerUser"></span></nav>
  <div class="drawer-cats"><a href="shop.html?cat=women">نسائي</a><a href="shop.html?cat=men">رجالي</a><a href="shop.html?cat=kids">أطفال</a><a href="shop.html?cat=baby">رضع</a></div>
  <div class="drawer-foot">Women • Men • Kids • Baby</div></aside></div><main class="wrap">
-<div class="dash-head"><div><h1 style="margin:0;font-size:32px">داش بورد المالك 👑</h1>
-<div class="who" id="who">جاري التحميل...</div></div>
-<div class="inline"><a class="btn ghost small" href="admin.html">داش بورد الأدمن</a><a class="btn ghost small" href="index.html">الموقع</a></div></div>
+<div class="dash-head"><div style="display:flex;align-items:center;gap:12px"><button class="dash-burger" id="dashBurger" aria-label="قائمة الداش بورد"><span class="lines"><i></i><i></i><i></i></span>القائمة</button>
+<div><h1 style="margin:0;font-size:26px">داش بورد المالك 👑</h1>
+<div class="who" id="who">جاري التحميل...</div><div class="dash-current">انت دلوقتي في: <span id="dashCurrent">نظرة عامة</span></div></div></div></div>
 <div id="guard" class="dash-guard"><h2>جاري التحميل...</h2><p>بنجهز الداش بورد. لو طولت معاك، سجل دخولك الأول وبعدين ارجع هنا.</p><a class="btn" href="login.html?next=owner.html">تسجيل الدخول</a></div>
 <div id="dash" style="display:none">
+<div id="dashOverlay"></div>
+<div class="dash-layout">
+<aside class="dash-side" id="dashSide" aria-label="أقسام داش بورد المالك">
+<button class="side-close" id="dashClose" aria-label="قفل القائمة">✕</button>
+<div class="side-who"><span>أهلا بيك</span><b id="sideWho">جاري التحميل...</b></div>
+<nav>
+<button class="tab on" data-tab="overview">نظرة عامة<small>الأرقام والاختصارات</small></button>
+<button class="tab" data-tab="create">إنشاء حساب أدمن<small>اسم وإيميل وكلمة سر</small></button>
+<button class="tab" data-tab="admins">الأدمنز<small>تفعيل وإيقاف وحذف</small></button>
+</nav>
+<div class="side-sep"></div>
+<nav>
+<a class="side-link" href="admin.html">داش بورد الأدمن<small>المنتجات والطلبات</small></a>
+<a class="side-link" href="index.html" target="_blank" rel="noopener">معاينة الموقع<small>شوفه زي العميل</small></a>
+<button class="side-link" id="dashLogout" type="button">تسجيل الخروج<small>اخرج من حسابك</small></button>
+</nav>
+</aside>
+<div class="dash-main">
+<section class="panel dash-panel on" id="panel-overview">
 <div class="stats" id="stats"></div>
+<h2>تحكم سريع</h2>
+<div class="quick-grid">
+<button class="quick-card" data-goto="create"><b>إنشاء حساب أدمن</b><span>ضيف أدمن جديد باسمه</span></button>
+<button class="quick-card" data-goto="admins"><b>الأدمنز</b><span>فعل أو وقف أو احذف صلاحية</span></button>
+</div>
+</section>
+<section class="panel dash-panel" id="panel-create">
 <h2>إنشاء حساب أدمن جديد</h2>
 <div class="form-card" style="margin:0;max-width:640px">
 <label>اسم الأدمن *</label><input id="aName" placeholder="الاسم اللي هيظهر في الداش بورد">
@@ -528,9 +589,31 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
 <label>كلمة سر مؤقتة *</label><input id="aPass" type="text" dir="ltr" style="text-align:left" placeholder="6 حروف على الأقل">
 <p class="muted small">الأدمن هيدخل بالإيميل وكلمة السر دول من صفحة الدخول، واسمه هيظهر له في الداش بورد. إنشاء الحساب مش هيخرجك من حسابك.</p>
 <button class="btn cafe" id="aCreate" style="width:100%">إنشاء حساب الأدمن</button></div>
-<h2 style="margin-top:44px">الأدمنز</h2><div id="adminList"></div>
+</section>
+<section class="panel dash-panel" id="panel-admins">
+<h2>الأدمنز</h2><div id="adminList"></div>
 <div class="note" style="margin-top:24px">ملحوظة: «حذف الصلاحية» بيشيل صلاحية الأدمن من الموقع بس. حساب الدخول نفسه (الإيميل وكلمة السر) بيتحذف نهائيا من Firebase Console ← Authentication.</div>
-</div></main>
+</section>
+</div></div></div></main>
+<script>
+(function(){
+ var side=document.getElementById("dashSide"),ov=document.getElementById("dashOverlay");
+ function close(){if(side)side.classList.remove("open");if(ov)ov.classList.remove("on");document.body.style.overflow="";}
+ var burger=document.getElementById("dashBurger");
+ if(burger)burger.addEventListener("click",function(){side.classList.add("open");ov.classList.add("on");document.body.style.overflow="hidden";});
+ var x=document.getElementById("dashClose"); if(x)x.addEventListener("click",close);
+ if(ov)ov.addEventListener("click",close);
+ document.querySelectorAll(".dash-side .tab").forEach(function(t){t.addEventListener("click",function(){
+  document.querySelectorAll(".dash-side .tab").forEach(function(y){y.classList.toggle("on",y===t);});
+  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("on",p.id==="panel-"+t.dataset.tab);});
+  var c=document.getElementById("dashCurrent"); if(c)c.textContent=t.childNodes[0].textContent.trim();
+  close();window.scrollTo({top:0,behavior:"smooth"});
+ });});
+ document.querySelectorAll("[data-goto]").forEach(function(b){b.addEventListener("click",function(){
+  var t=document.querySelector('.dash-side .tab[data-tab="'+b.dataset.goto+'"]'); if(t)t.click();
+ });});
+})();
+</script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -1196,6 +1279,20 @@ return {OWNER_EMAIL,app,auth,firebaseConfigExport,compressImage,saveImageToFires
 A.mountChrome();
 const $=A.$, esc=A.esc;
 let owner=null;
+function closeDashSide(){$("#dashSide").classList.remove("open");$("#dashOverlay").classList.remove("on");document.body.style.overflow="";}
+function gotoTab(name){
+ document.querySelectorAll(".dash-side .tab").forEach(x=>x.classList.toggle("on",x.dataset.tab===name));
+ document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="panel-"+name));
+ const btn=document.querySelector(`.dash-side .tab[data-tab="${name}"]`);
+ if(btn&&$("#dashCurrent"))$("#dashCurrent").textContent=btn.childNodes[0].textContent.trim();
+ closeDashSide();window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".dash-side .tab").forEach(t=>t.onclick=()=>gotoTab(t.dataset.tab));
+document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>gotoTab(b.dataset.goto));
+$("#dashBurger").onclick=()=>{$("#dashSide").classList.add("open");$("#dashOverlay").classList.add("on");document.body.style.overflow="hidden";};
+$("#dashClose").onclick=closeDashSide;
+$("#dashOverlay").onclick=closeDashSide;
+$("#dashLogout").onclick=async()=>{await A.signOut(A.auth);location.href="index.html";};
 A.onUser(async (u,role,name)=>{
  if(!u){$("#who").textContent="سجل دخولك عشان تدخل الداش بورد";$("#guard").style.display="block";return;}
  if(role!=="owner"){
@@ -1203,7 +1300,7 @@ A.onUser(async (u,role,name)=>{
   $("#guard").innerHTML="الصفحة دي للمالك بس (esa.brand.eg@gmail.com).<br><a class='btn' href='index.html'>ارجع للموقع</a>";
   return;}
  owner=u;
- $("#who").textContent=`أهلا، ${name} (Owner)`;
+ $("#who").textContent=`أهلا، ${name} (Owner)`;$("#sideWho").textContent=`${name} (Owner)`;
  $("#guard").style.display="none";$("#dash").style.display="block";
  await refresh();
 });
