@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>داش بورد المالك | E.S.A Brand</title>
+<link rel="icon" href="profile.png"><link rel="stylesheet" href="assets/style.css"></head><body>
+<div id="chrome-header"><header class="nav">
+ <div class="nav-side"><button class="icon-btn" id="burger" aria-label="القائمة"><span class="burger-lines"><i></i><i></i><i></i></span></button>
+ <button class="icon-btn" id="searchToggle" aria-label="بحث"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button></div>
+ <a class="logo" href="index.html"><img data-brand-logo src="logo-wide.png" alt="E.S.A Brand"></a>
+ <div class="nav-side end"><span id="authArea"></span>
+ <a class="icon-btn cart-link" href="cart.html" title="السلة" aria-label="السلة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg><span id="cartBadge"></span></a></div>
+ <form class="head-search" id="headSearch" action="shop.html" method="get" role="search">
+  <input name="q" placeholder="دور على منتج..." aria-label="بحث">
+  <button type="submit" aria-label="بحث"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button></form></header>
+ <div id="drawerOverlay"></div>
+ <aside id="drawer"><button class="icon-btn drawer-x" id="drawerClose" aria-label="قفل">✕</button>
+ <img class="drawer-logo" data-brand-logo src="logo-wide.png" alt="E.S.A Brand"><div class="drawer-tag">ELEGANCE IN EVERY DETAIL</div>
+ <nav><a href="index.html">الرئيسية <span>HOME</span></a><a href="shop.html">المتجر <span>SHOP</span></a>
+ <a href="custom.html">اطلب تصميمك <span>CUSTOM</span></a><a href="my-orders.html">طلباتي <span>MY ORDERS</span></a>
+ <a href="contact.html">تواصل معنا <span>CONTACT</span></a><span id="drawerUser"></span></nav>
+ <div class="drawer-cats"><a href="shop.html?cat=women">نسائي</a><a href="shop.html?cat=men">رجالي</a><a href="shop.html?cat=kids">أطفال</a><a href="shop.html?cat=baby">رضع</a></div>
+ <div class="drawer-foot">Women • Men • Kids • Baby<br><span data-brand-address>Alexandria, Egypt</span></div></aside></div><main class="wrap">
+<div class="dash-head"><div><h1 style="margin:0;font-size:32px">داش بورد المالك 👑</h1>
+<div class="who" id="who">جاري التحميل...</div></div>
+<div class="inline"><a class="btn ghost small" href="admin.html">داش بورد الأدمن</a><a class="btn ghost small" href="index.html">الموقع</a></div></div>
+<div id="guard" class="empty" style="display:none"></div>
+<div id="dash" style="display:none">
+<div class="stats" id="stats"></div>
+<h2>إنشاء حساب أدمن جديد</h2>
+<div class="form-card" style="margin:0;max-width:640px">
+<label>اسم الأدمن *</label><input id="aName" placeholder="الاسم اللي هيظهر في الداش بورد">
+<label>إيميل الأدمن *</label><input id="aEmail" type="email" dir="ltr" style="text-align:left">
+<label>كلمة سر مؤقتة *</label><input id="aPass" type="text" dir="ltr" style="text-align:left" placeholder="6 حروف على الأقل">
+<p class="muted small">الأدمن هيدخل بالإيميل وكلمة السر دول من صفحة الدخول، واسمه هيظهر له في الداش بورد. إنشاء الحساب مش هيخرجك من حسابك.</p>
+<button class="btn cafe" id="aCreate" style="width:100%">إنشاء حساب الأدمن</button></div>
+<h2 style="margin-top:44px">الأدمنز</h2><div id="adminList"></div>
+<div class="note" style="margin-top:24px">ملحوظة: «حذف الصلاحية» بيشيل صلاحية الأدمن من الموقع بس. حساب الدخول نفسه (الإيميل وكلمة السر) بيتحذف نهائيا من Firebase Console ← Authentication.</div>
+</div></main>
+<script type="module">import * as A from "./assets/app.js";
+A.mountChrome();
+const $=A.$, esc=A.esc;
+let owner=null;
+A.onUser(async (u,role,name)=>{
+ if(!u){location.href="login.html?next=owner.html";return;}
+ if(role!=="owner"){
+  $("#who").textContent=u.email;$("#guard").style.display="block";
+  $("#guard").innerHTML="الصفحة دي للمالك بس (esa.brand.eg@gmail.com).<br><a class='btn' href='index.html'>ارجع للموقع</a>";
+  return;}
+ owner=u;
+ $("#who").textContent=`أهلا، ${name} (Owner)`;
+ $("#dash").style.display="block";
+ await refresh();
+});
+async function refresh(){
+ const [admins,customs,orders,products]=await Promise.all([
+  A.getDocs(A.collection(A.db,"admins")),A.getDocs(A.collection(A.db,"customOrders")),
+  A.getDocs(A.collection(A.db,"orders")),A.getDocs(A.collection(A.db,"products"))]);
+ const list=admins.docs.map(d=>({uid:d.id,...d.data()}));
+ $("#stats").innerHTML=`
+  <div class="stat"><b>${list.filter(a=>a.active).length}</b><span>أدمن مفعل</span></div>
+  <div class="stat"><b>${list.length}</b><span>كل الأدمنز</span></div>
+  <div class="stat"><b>${customs.size+orders.size}</b><span>كل الطلبات</span></div>
+  <div class="stat"><b>${products.size}</b><span>منتج</span></div>`;
+ $("#adminList").innerHTML=`<div class="table-wrap"><table>
+ <tr><th>الاسم</th><th>الإيميل</th><th>الدور</th><th>الحالة</th><th>اتعمل بواسطة</th><th></th></tr>
+ <tr><td><b>${esc(owner.displayName||"المالك")}</b></td><td dir="ltr" style="text-align:right">${esc(owner.email)}</td>
+ <td><span class="status">Owner 👑</span></td><td>مفعل دايما</td><td>-</td><td></td></tr>
+ ${list.map(a=>`<tr><td><b>${esc(a.name||"-")}</b></td><td dir="ltr" style="text-align:right">${esc(a.email||"")}</td>
+ <td><span class="status">أدمن</span></td><td>${a.active?"✅ مفعل":"⛔ موقوف"}</td><td>${esc(a.createdBy||"-")}</td>
+ <td><div class="inline">
+ <button class="btn small ${a.active?"danger":"ok"}" data-toggle="${a.uid}" data-active="${a.active}">${a.active?"إيقاف":"تفعيل"}</button>
+ <button class="btn small danger" data-del="${a.uid}">حذف الصلاحية</button></div></td></tr>`).join("")}
+ </table></div>${list.length?"":'<div class="empty">لسه مفيش أدمنز غيرك. اعمل أول حساب أدمن من فوق.</div>'}`;
+ document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{
+  await A.updateDoc(A.doc(A.db,"admins",b.dataset.toggle),{active:b.dataset.active!=="true"});
+  A.toast("اتحدثت حالة الأدمن ✓");refresh();});
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+  if(!confirm("حذف صلاحية الأدمن ده؟ حساب الدخول نفسه هيفضل موجود في Firebase لحد ما تحذفه من هناك."))return;
+  await A.deleteDoc(A.doc(A.db,"admins",b.dataset.del));
+  A.toast("اتحذفت الصلاحية");refresh();});
+}
+$("#aCreate").onclick=async()=>{
+ const name=$("#aName").value.trim(),email=$("#aEmail").value.trim(),pass=$("#aPass").value;
+ if(!name||!email||pass.length<6){A.toast("اكتب الاسم والإيميل وكلمة سر 6 حروف على الأقل");return;}
+ const btn=$("#aCreate");btn.disabled=true;btn.textContent="جاري إنشاء الحساب...";
+ let secondary=null;
+ try{
+  secondary=A.initializeApp(A.firebaseConfigExport,"Secondary");
+  const secAuth=A.getAuth(secondary);
+  const cred=await A.createUserWithEmailAndPassword(secAuth,email,pass);
+  await A.updateProfile(cred.user,{displayName:name});
+  await A.setDoc(A.doc(A.db,"admins",cred.user.uid),
+   {name,email,role:"admin",active:true,createdBy:owner.email,createdAt:A.serverTimestamp()});
+  await A.signOut(secAuth);
+  A.toast(`اتعمل حساب الأدمن ${name} ✓ يقدر يدخل دلوقتي من صفحة الدخول`);
+  $("#aName").value="";$("#aEmail").value="";$("#aPass").value="";
+  await refresh();
+ }catch(e){
+  const msgs={"auth/email-already-in-use":"الإيميل ده مسجل قبل كده","auth/invalid-email":"الإيميل مش مظبوط","auth/weak-password":"كلمة السر ضعيفة"};
+  A.toast(msgs[e.code]||"حصلت مشكلة في إنشاء الحساب");
+ }finally{
+  if(secondary){try{await A.deleteApp(secondary);}catch(e){}}
+  btn.disabled=false;btn.textContent="إنشاء حساب الأدمن";
+ }
+};</script></body></html>

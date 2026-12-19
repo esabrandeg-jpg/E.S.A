@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>اطلب تصميمك | E.S.A Brand</title>
+<link rel="icon" href="profile.png"><link rel="stylesheet" href="assets/style.css"></head><body>
+<div id="chrome-header"><header class="nav">
+ <div class="nav-side"><button class="icon-btn" id="burger" aria-label="القائمة"><span class="burger-lines"><i></i><i></i><i></i></span></button>
+ <button class="icon-btn" id="searchToggle" aria-label="بحث"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button></div>
+ <a class="logo" href="index.html"><img data-brand-logo src="logo-wide.png" alt="E.S.A Brand"></a>
+ <div class="nav-side end"><span id="authArea"></span>
+ <a class="icon-btn cart-link" href="cart.html" title="السلة" aria-label="السلة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg><span id="cartBadge"></span></a></div>
+ <form class="head-search" id="headSearch" action="shop.html" method="get" role="search">
+  <input name="q" placeholder="دور على منتج..." aria-label="بحث">
+  <button type="submit" aria-label="بحث"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button></form></header>
+ <div id="drawerOverlay"></div>
+ <aside id="drawer"><button class="icon-btn drawer-x" id="drawerClose" aria-label="قفل">✕</button>
+ <img class="drawer-logo" data-brand-logo src="logo-wide.png" alt="E.S.A Brand"><div class="drawer-tag">ELEGANCE IN EVERY DETAIL</div>
+ <nav><a href="index.html">الرئيسية <span>HOME</span></a><a href="shop.html">المتجر <span>SHOP</span></a>
+ <a href="custom.html">اطلب تصميمك <span>CUSTOM</span></a><a href="my-orders.html">طلباتي <span>MY ORDERS</span></a>
+ <a href="contact.html">تواصل معنا <span>CONTACT</span></a><span id="drawerUser"></span></nav>
+ <div class="drawer-cats"><a href="shop.html?cat=women">نسائي</a><a href="shop.html?cat=men">رجالي</a><a href="shop.html?cat=kids">أطفال</a><a href="shop.html?cat=baby">رضع</a></div>
+ <div class="drawer-foot">Women • Men • Kids • Baby<br><span data-brand-address>Alexandria, Egypt</span></div></aside></div><img class="page-hero" src="cat-custom.jpg" alt="اطلب تصميمك"><main class="wrap"><h1 class="center">اطلب تصميمك 🧵</h1>
+<p class="center muted" style="line-height:2">عندك لبس شفته ومش لاقيه في أي حتة؟ ابعتلنا صورته وإحنا ننفذهولك زي ما هو، أو بالتعديل اللي تحبه.</p>
+<div class="form-card" style="max-width:720px">
+<label>صورة التصميم اللي عايز زيه *</label><input type="file" id="cuImage" accept="image/*">
+<img id="cuPreview" style="display:none;width:200px;border-radius:16px;margin-top:12px">
+<div class="row2"><div><label>نوع القطعة *</label><input id="cuType" placeholder="بنطلون / فستان / تيشيرت..."></div>
+<div><label>القسم</label><select id="cuCat"><option value="women">نسائي</option><option value="men">رجالي</option><option value="kids">أطفال</option><option value="baby">رضع</option></select></div></div>
+<label>وصف التصميم وأي تعديلات عايزها</label><textarea id="cuDesc" placeholder="اكتب أي تفاصيل: قصة، طول، تعديل على الصورة..."></textarea>
+<div class="row2"><div><label>اللون المطلوب</label><input id="cuColor"></div>
+<div><label>الكمية</label><input id="cuQty" type="number" min="1" value="1"></div></div>
+<label>المقاس الجاهز</label><input id="cuSize" placeholder="S / M / L / XL / 2XL">
+<label>أو مقاساتك بالتفصيل (سم)</label><textarea id="cuMeasures" placeholder="الطول: ... / الوسط: ... / الصدر: ... / الكتف: ..."></textarea>
+<label>القماش هيكون منين؟ *</label>
+<label class="radio-card"><input type="radio" name="fabric" value="client"><span><b>أنا هجيب القماش</b><br><span class="muted">هتسلمنا القماش بنفسك، وإحنا علينا التصميم والتنفيذ.</span></span></label>
+<label class="radio-card"><input type="radio" name="fabric" value="brand"><span><b>E.S.A Brand هي اللي هتجيب القماش</b><br><span class="muted">إحنا هنجيب القماش المناسب للتصميم وننفذهولك جاهز.</span></span></label>
+<div class="note">⚠️ في الحالتين لازم دفع جزء من المبلغ مقدما قبل ما نبدأ التنفيذ.<br>
+السعر النهائي والمقدم بيتحددوا بعد ما نراجع صورة التصميم، وهنبعتلك السعر توافق عليه الأول قبل أي دفع. التنفيذ بيبدأ بعد تأكيد استلام المقدم.</div>
+<div id="cuDepositInfo"></div>
+<div class="row2"><div><label>الاسم بالكامل *</label><input id="cuName"></div>
+<div><label>رقم الموبايل / واتساب *</label><input id="cuPhone" inputmode="tel"></div></div>
+<div class="row2"><div><label>المحافظة</label><input id="cuGov"></div>
+<div><label>محتاجه قبل تاريخ معين؟ (اختياري)</label><input id="cuDate" type="date"></div></div>
+<label>العنوان</label><textarea id="cuAddr"></textarea>
+<button class="btn cafe" id="cuSubmit" style="margin-top:22px;width:100%">ابعت طلب التصميم</button>
+</div></main><div id="chrome-footer"><footer class="site-footer"><div class="footer-in"><img class="footer-logo" data-brand-logo src="logo-wide.png" alt="E.S.A Brand"><p class="footer-slogan" data-brand-slogan>مش مجرد لبس، دي تفاصيل بتعبر عنك.</p><div class="socials footer-socials"><a href="https://www.facebook.com/share/18rbVrzeyE/" target="_blank" rel="noopener" title="فيسبوك" aria-label="فيسبوك"><svg viewBox="0 0 24 24"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg></a><a href="https://www.instagram.com/e.s.abrand" target="_blank" rel="noopener" title="إنستجرام" aria-label="إنستجرام"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="7" r="1.2"/></svg></a><a href="https://t.me/ESABran" target="_blank" rel="noopener" title="تيليجرام" aria-label="تيليجرام"><svg viewBox="0 0 24 24"><path d="M21.9 4.4 18.8 19c-.2 1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.8 8.7-7.9c.4-.3-.1-.5-.6-.2L6.8 12.9 2.2 11.4c-1-.3-1-1 .2-1.5l18-6.9c.8-.3 1.6.2 1.5 1.4z"/></svg></a><a href="https://www.tiktok.com/@e.s.abrand9" target="_blank" rel="noopener" title="تيك توك" aria-label="تيك توك"><svg viewBox="0 0 24 24"><path d="M16.6 3c.4 2 1.7 3.4 3.9 3.6v3c-1.5 0-2.8-.5-3.9-1.3v6.2c0 3.4-2.3 5.5-5.3 5.5A5.2 5.2 0 0 1 6 14.7c0-3 2.4-5.3 5.6-5.1v3.1c-1.4-.3-2.6.7-2.6 2 0 1.2 1 2.1 2.2 2.1 1.4 0 2.4-1 2.4-2.7V3h3z"/></svg></a></div><nav class="footer-links"><a href="index.html">الرئيسية</a><a href="shop.html">المتجر</a><a href="custom.html">اطلب تصميمك</a><a href="my-orders.html">طلباتي</a><a href="contact.html">تواصل معنا</a></nav><a class="footer-mail" href="mailto:esa.brand.eg@gmail.com">esa.brand.eg@gmail.com</a><a class="footer-wa" data-wa target="_blank" rel="noopener" style="display:none">كلمنا واتساب</a><div class="footer-bottom">© 2026 E.S.A Brand — كل الحقوق محفوظة • Alexandria, Egypt</div></div></footer>
+ <a id="waFloat" data-wa target="_blank" rel="noopener" style="display:none" aria-label="كلمنا واتساب" title="كلمنا واتساب"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg></a>
+ <div id="toast"></div></div>
+<script type="module">import * as A from "./assets/app.js";
+A.mountChrome();
+let user=null; A.onUser(u=>{user=u;});
+const $=A.$;
+A.loadContent().then(()=>{
+ const s=A.content.sales,parts=[];
+ if(Number(s.depositPercent)>0)parts.push(`المقدم <b>${Number(s.depositPercent)}%</b> من السعر الإجمالي.`);
+ if(s.depositInstructions)parts.push(A.esc(s.depositInstructions));
+ if(s.fabricInstructions)parts.push("تسليم القماش: "+A.esc(s.fabricInstructions));
+ if(parts.length)$("#cuDepositInfo").innerHTML=`<div class="note">${parts.join("<br>")}</div>`;
+});
+$("#cuImage").onchange=e=>{const f=e.target.files[0];if(f){const img=$("#cuPreview");img.src=URL.createObjectURL(f);img.style.display="block";}};
+$("#cuSubmit").onclick=async()=>{
+ if(!user){A.toast("سجل دخولك الأول عشان تبعت طلب التصميم");location.href="login.html?next=custom.html";return;}
+ const file=$("#cuImage").files[0], type=$("#cuType").value.trim(),
+ fabric=document.querySelector("input[name=fabric]:checked")?.value,
+ name=$("#cuName").value.trim(), phone=$("#cuPhone").value.trim();
+ if(!file){A.toast("ارفع صورة التصميم الأول");return;}
+ if(!type||!name||!phone){A.toast("املأ نوع القطعة والاسم والموبايل");return;}
+ if(!fabric){A.toast("اختار: هتجيب القماش ولا إحنا هنجيبه؟");return;}
+ const btn=$("#cuSubmit");btn.disabled=true;btn.textContent="جاري رفع الصورة وإرسال الطلب...";
+ try{
+  const imageUrl=await A.saveImageToFirestore(file,"customOrders");
+  await A.addDoc(A.collection(A.db,"customOrders"),{uid:user.uid,email:user.email,customerName:name,phone,
+   governorate:$("#cuGov").value.trim(),address:$("#cuAddr").value.trim(),imageUrl,
+   itemType:type,category:$("#cuCat").value,description:$("#cuDesc").value.trim(),color:$("#cuColor").value.trim(),
+   quantity:Math.max(1,+$("#cuQty").value||1),size:$("#cuSize").value.trim(),measurements:$("#cuMeasures").value.trim(),
+   neededBy:$("#cuDate").value,fabricSource:fabric,status:"review",clientApproved:false,
+   totalPrice:0,deposit:0,durationDays:0,createdAt:A.serverTimestamp()});
+  A.toast("وصلنا طلبك ✓ هنراجع الصورة ونبعتلك السعر");
+  setTimeout(()=>location.href="my-orders.html",1000);
+ }catch(e){A.toast(e.message==="big"?"الصورة كبيرة أوي حتى بعد الضغط، جرب صورة أصغر":"حصلت مشكلة في الإرسال، حاول تاني");btn.disabled=false;btn.textContent="ابعت طلب التصميم";}
+};</script></body></html>
