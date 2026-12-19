@@ -449,6 +449,24 @@ input[type=url],input[type=datetime-local]{width:100%;border:1px solid #ccc;padd
 .img-field .cv-file{margin-top:4px}
 @media(max-width:700px){.cv-preview,.cv-empty{max-width:100%}}
 
+/* قائمة المنتجات في الداش بورد: كل اللي على الموقع بصورته وأزرار واضحة للفون */
+.prod-admin-tools{display:grid;gap:8px;margin:12px 0}
+.prod-admin-tools .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prod-admin-summary{font-weight:800;font-size:14px}
+.prod-admin-list{display:grid;gap:10px;margin:12px 0 8px}
+@media(min-width:900px){.prod-admin-list{grid-template-columns:1fr 1fr}}
+.prod-admin-card{display:grid;grid-template-columns:88px 1fr;gap:12px;border:1px solid var(--line);background:#fff;padding:12px}
+.prod-admin-card.is-hidden{opacity:.62}
+.prod-admin-card>img,.prod-admin-card>.prod-admin-noimg{width:88px;height:110px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.prod-admin-noimg{display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center}
+.prod-admin-card h3{margin:0 0 4px;font-size:16px;font-weight:900}
+.prod-admin-meta{font-size:13px;color:var(--muted);line-height:1.9}
+.prod-admin-meta .cdots{display:inline-flex;vertical-align:middle;margin-inline-end:4px}
+.prod-admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.prod-admin-actions .btn{flex:1 1 auto;min-height:44px;padding:10px 12px}
+.mini-tag.demo{background:#fff3d6;border-color:#e3c565}
+.mini-tag.hidden-tag{background:#f3e2e2;border-color:#d9a7a7}
+
 </style><style>
 /* ===== إصلاح عرض الصور: الصورة كاملة من غير قص ===== */
 .cat-card img,.card .ph img,.pd-gallery>img,.pd-gallery .ph img,.mini-ph img,.offer-card img{aspect-ratio:4/5;object-fit:contain;object-position:center;background:#fff}
@@ -977,14 +995,60 @@ function normalizeProduct(p){
  const cv=colorVariantsOf(p);
  return {...p,colorVariants:cv,colors:cv.length?cv.map(v=>v.name):(p.colors||[]),imageUrl:p.imageUrl||(cv[0]&&cv[0].imageUrl)||"",images:Array.isArray(p.images)&&p.images.length?p.images:(p.imageUrl?[p.imageUrl]:[]),
   featured:p.featured===true,isNew:p.isNew===true,order:Number(p.order)||0,
-  available:p.available!==false,oldPrice:Number(p.oldPrice)||0,price:Number(p.price)||0};
+  available:p.available!==false,hidden:p.hidden===true,isDemo:p.isDemo===true||String(p.id||"").startsWith("demo"),oldPrice:Number(p.oldPrice)||0,price:Number(p.price)||0};
 }
 const byProductOrder=(a,b)=>((a.order||9999)-(b.order||9999))||((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+// حالة المنتجات التجريبية: الحذف والإخفاء بيتحفظوا في Firestore في settings/demoState
+// عشان التجريبي اللي يتحذف أو يتخفى ما يرجعش يظهر على الموقع تاني.
+let demoState={hidden:[],deleted:[]};
+const _demoCacheKey="esa_demo_state";
+function _cacheDemoState(){try{localStorage.setItem(_demoCacheKey,JSON.stringify(demoState));}catch(e){}}
+function _hideCachedDemoCards(){
+ try{
+  const c=JSON.parse(localStorage.getItem(_demoCacheKey)||"null");
+  if(!c)return;
+  const gone=new Set([...(c.hidden||[]),...(c.deleted||[])]);
+  if(!gone.size)return;
+  document.querySelectorAll('a[href*="product.html?id=demo"]').forEach(a=>{
+   const m=(a.getAttribute("href")||"").match(/id=(demo[\w-]*)/);
+   if(m&&gone.has(m[1])){const card=a.closest(".card");if(card)card.style.display="none";}
+  });
+ }catch(e){}
+}
+if(typeof document!=="undefined")_hideCachedDemoCards();
+let demoStatePromise=null;
+function loadDemoState(force=false){
+ if(demoStatePromise&&!force)return demoStatePromise;
+ demoStatePromise=(async()=>{
+  try{
+   const snap=await getDoc(doc(db,"settings","demoState"));
+   const d=snap.exists()?snap.data():{};
+   demoState.hidden=Array.isArray(d.hidden)?d.hidden:[];demoState.deleted=Array.isArray(d.deleted)?d.deleted:[];
+  }catch(e){/* لو القراءة فشلت نكمل بالحالة الحالية */}
+  _cacheDemoState(); _hideCachedDemoCards();
+  return demoState;
+ })();
+ return demoStatePromise;
+}
+async function saveDemoState(state){
+ demoState.hidden=[...(state.hidden||[])];demoState.deleted=[...(state.deleted||[])];
+ await setDoc(doc(db,"settings","demoState"),
+  {hidden:demoState.hidden,deleted:demoState.deleted,updatedAt:serverTimestamp()},{merge:true});
+ _cacheDemoState();
+ return demoState;
+}
+function visibleDemoProducts(){
+ const gone=new Set([...(demoState.hidden||[]),...(demoState.deleted||[])]);
+ return DEMO.filter(p=>!gone.has(p.id));
+}
 async function loadProducts(){
- const [snap]=await Promise.allSettled([getDocs(collection(db,"products")),loadContent(),loadOffers()]);
+ const [snap]=await Promise.allSettled([getDocs(collection(db,"products")),loadContent(),loadOffers(),loadDemoState()]);
  let list=[];
  if(snap.status==="fulfilled")list=snap.value.docs.map(d=>({id:d.id,...d.data()}));
- lastProducts=(list.length?list:DEMO).map(normalizeProduct).sort(byProductOrder);
+ // لو فيه أي منتج حقيقي (حتى لو مخفي) التجريبي ما يظهرش،
+ // ولو مفيش حقيقي يظهر التجريبي ما عدا اللي اتحذف أو اتخفى من الداش بورد.
+ const source=list.length?list.filter(p=>p.hidden!==true):visibleDemoProducts();
+ lastProducts=source.map(normalizeProduct).sort(byProductOrder);
  return lastProducts;
 }
 // الدور: owner / admin / customer / null
@@ -1135,7 +1199,7 @@ function mountChrome(){
 }
 const fmtDate = ts => { try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);return d.toLocaleString("ar-EG");}catch(e){return "";} };
 
-return {OWNER_EMAIL,app,auth,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,loadProducts,currentUser,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
+return {OWNER_EMAIL,app,auth,firebaseConfigExport,compressImage,saveImageToFirestore,resolveImageRef,CATS,CAT_EN,STATUS,DEMO,$,esc,money,toast,garment,ICONS,icon,COLOR_HEX,colorHex,preloadImage,needsOptions,productCard,GOVS,shippingFor,DEFAULT_CONTENT,content,settings,loadContent,loadSettings,offers,loadOffers,offerLabel,activeOffers,offerFor,renderOffersSection,applyContent,lastProducts,colorVariantsOf,normalizeProduct,byProductOrder,demoState,loadDemoState,saveDemoState,visibleDemoProducts,loadProducts,currentUser,onUser,renderAuthArea,cart,saveCart,renderCartBadge,cartTotals,addToCartItem,quickAdd,showCartModal,headerHTML,SOCIALS,socialLinksHTML,socialHTML,footerHTML,whyHTML,mountChrome,fmtDate,initializeApp,deleteApp,getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,getDoc,getDocs,query,where,serverTimestamp};
 })();
 
 A.mountChrome();
